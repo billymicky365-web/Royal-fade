@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function admin() { return signed() && exists(/databases/$(database)/documents/admins/$(me())); }
+    function slotPath(id) { return /databases/$(database)/documents/slots/$(id); }
+    function bookingPath(u) { return /databases/$(database)/documents/bookings/$(u); }
+    // Heure pile, 08h-16h au Burundi (06h-14h UTC), pas le dimanche, 30 jours maximum
+    function validTime(t) {
+      return t is timestamp && t > request.time && t < request.time + duration.value(30, 'd')
+        && t.toMillis() % 3600000 == 0 && t.hours() >= 6 && t.hours() <= 14 && t.dayOfWeek() != 7;
+    }
+    // Un ancien rendez-vous est libéré s'il est passé ou si son heure est supprimée
+    function released(b) { return b.at < request.time || !existsAfter(slotPath(b.slot)); }
+
+    match /admins/{u} {
+      allow get: if signed() && me() == u;
+      allow write: if false;
+    }
+    match /photos/{id} {
+      allow read: if signed();
+      allow create, update: if admin() && request.resource.data.keys().hasOnly(['data'])
+        && request.resource.data.data is string && request.resource.data.data.size() < 500000
+        && request.resource.data.data.matches('data:image/jpeg;base64,.*');
+      allow delete: if admin();
+    }
+    match /slots/{id} {
+      allow read: if signed();
+      allow create: if signed() && request.resource.data.keys().hasOnly(['uid', 'at'])
+        && request.resource.data.uid == me()
+        && validTime(request.resource.data.at)
+        && id == string(request.resource.data.at.toMillis())
+        && getAfter(bookingPath(me())).data.slot == id;
+      allow delete: if signed() && (resource.data.uid == me() || admin())
+        && (!existsAfter(bookingPath(resource.data.uid))
+            || getAfter(bookingPath(resource.data.uid)).data.slot != id);
+      allow update: if false;
+    }
+    match /bookings/{u} {
+      allow get: if signed() && (me() == u || admin());
+      allow list: if admin();
+      allow create, update: if signed() && me() == u
+        && request.resource.data.keys().hasOnly(['uid', 'slot', 'at', 'name', 'phone', 'service'])
+        && request.resource.data.uid == u
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.phone is string && request.resource.data.phone.size() > 0 && request.resource.data.phone.size() <= 25
+        && request.resource.data.service is string && request.resource.data.service.size() <= 100
+        && validTime(request.resource.data.at)
+        && getAfter(slotPath(request.resource.data.slot)).data.uid == u
+        && getAfter(slotPath(request.resource.data.slot)).data.at == request.resource.data.at
+        && (resource == null || released(resource.data));
+      allow delete: if signed() && (me() == u || admin()) && released(resource.data);
+    }
+  }
+}

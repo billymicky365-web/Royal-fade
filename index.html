@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Royal FADE Barbershop</title>
+<meta name="theme-color" content="#4b34a8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f1f0f7;--card:#fff;--fg:#1c1830;--mut:#5d5875;--line:#d6d2e6;--acc:#4b34a8;--on:#fff;--err:#b0302a}
+@media (prefers-color-scheme:dark){:root{--bg:#131120;--card:#1e1b30;--fg:#eeecf8;--mut:#aaa5c4;--line:#39344f;--acc:#b3a2ff;--on:#1a1240;--err:#ff948c;color-scheme:dark}}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:20px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+h1,h2,p{margin:0}h1{font-size:1.5rem}h2{font-size:1.05rem}a{color:var(--acc)}
+.mut{color:var(--mut);font-size:.9rem}.err{color:var(--err);font-weight:600}
+section,form{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.days{display:flex;gap:8px;overflow-x:auto;padding:3px}.days button{flex:none}
+.hours,.cuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cuts{grid-template-columns:repeat(2,minmax(0,1fr))}
+button{font:inherit;font-weight:600;padding:11px 12px;border-radius:8px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
+button.on{background:var(--acc);color:var(--on)}
+button:disabled{border-color:var(--line);background:transparent;color:var(--mut);text-decoration:line-through}
+#go:disabled,#login:disabled{background:var(--line);color:var(--fg);text-decoration:none}
+.cuts button{display:grid;gap:4px}.cuts img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}
+label{display:grid;gap:4px;font-size:.9rem}
+input,select{font:inherit;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);width:100%;box-sizing:border-box;min-width:0}
+.item{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px;overflow-wrap:anywhere}
+.uid{user-select:all;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Royal FADE Barbershop</h1><p class="mut">Du lundi au samedi, de 8h à 17h. Téléphone : <a href="tel:+25777505866">77505866</a></p></header>
+<p id="msg" class="err" role="status">Chargement…</p>
+<section id="signin" hidden><p>Connectez-vous pour voir les heures libres et réserver.</p><button class="on" id="login">Continuer avec Google</button></section>
+<div id="app" hidden style="display:grid;grid-template-columns:minmax(0,1fr);gap:14px">
+<section id="mine" hidden></section>
+<section id="pick"><h2>1. Le jour</h2><div class="days" id="days"></div><h2>2. L'heure (heure du Burundi)</h2><div class="hours" id="hours"></div></section>
+<form id="f"><h2>3. Vos informations</h2>
+<label>Nom<input id="name" required maxlength="60" autocomplete="name"></label>
+<label>Téléphone<input id="phone" type="tel" required maxlength="25" autocomplete="tel"></label>
+<span>Coiffure</span><div class="cuts" id="cuts"></div>
+<label>Formule et prix<select id="formula"><option value="Simple, 5 000 FBu">Coiffure simple : 5 000 FBu</option><option value="Avec superblack, 20 000 FBu">Coiffure avec superblack : 20 000 FBu</option></select></label>
+<button class="on" id="go">Choisissez une heure</button></form>
+<section id="admin" hidden><h2>Photos des coiffures</h2>
+<label>Coiffure<select id="which"></select></label>
+<label>Photo<input id="photo" type="file" accept="image/*"></label>
+<p class="mut" id="up" role="status">Demandez l'accord de la personne photographiée.</p>
+<h2>Agenda du salon</h2><div id="agenda"></div></section>
+<section><p class="mut">Identifiant de votre compte : <span class="uid" id="uid"></span></p><button id="logout">Se déconnecter</button></section>
+</div>
+<p class="mut"><a href="confidentialite.html">Confidentialité</a></p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
